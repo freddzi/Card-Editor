@@ -4182,7 +4182,7 @@ document.querySelector('.tpl-tab-btn[data-tab="smart"]').addEventListener('click
       gbStatus.textContent = 'Fel: ' + (err.message || err);
     } finally {
       gbSubmit.disabled = false;
-      gbSubmit.textContent = 'Spara bräde';
+      gbSubmit.textContent = 'Spara detalj';
     }
   });
 
@@ -4190,7 +4190,7 @@ document.querySelector('.tpl-tab-btn[data-tab="smart"]').addEventListener('click
     gbList.textContent = 'Laddar…';
     try {
       const items = await pb.collection('gameboards').getFullList({ sort: '-created', requestKey: null });
-      if (!items.length) { gbList.innerHTML = '<p style="color:var(--muted);font-size:13px">Inga bräden uppladdade än.</p>'; return; }
+      if (!items.length) { gbList.innerHTML = '<p style="color:var(--muted);font-size:13px">Inga speldetaljer uppladdade än.</p>'; return; }
       gbList.innerHTML = items.map(item => {
         const url = item.image ? pb.files.getURL(item, item.image) : null;
         return `<div style="border:1px solid var(--border);border-radius:8px;padding:16px;margin-bottom:16px">
@@ -4210,7 +4210,7 @@ document.querySelector('.tpl-tab-btn[data-tab="smart"]').addEventListener('click
       }).join('');
       gbList.querySelectorAll('[data-gb-delete]').forEach(btn => {
         btn.addEventListener('click', async () => {
-          if (!confirm('Ta bort detta bräde?')) return;
+          if (!confirm('Ta bort denna detalj?')) return;
           await pb.collection('gameboards').delete(btn.dataset.gbDelete);
           await renderGbList();
         });

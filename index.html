@@ -53,7 +53,7 @@
       <button class="nav-dropdown-btn" id="nav-btn-design">Speldesign ▾</button>
       <div class="nav-dropdown-menu">
         <button data-page="page-design">Speldesign</button>
-        <button data-page="page-gameboard">Spelbräde</button>
+        <button data-page="page-gameboard">Speldetaljer</button>
       </div>
     </div>
     <button data-page="page-templates">Mallar</button>
@@ -897,8 +897,8 @@
 <section id="page-gameboard" class="page">
   <div class="form-wrap">
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px">
-      <h2 style="margin:0">Spelbräde</h2>
-      <button class="btn btn-primary" id="btn-gb-new">+ Lägg till bräde/detaljer</button>
+      <h2 style="margin:0">Speldetaljer</h2>
+      <button class="btn btn-primary" id="btn-gb-new">+ Lägg till detalj</button>
     </div>
 
     <div id="gb-form-wrap" style="display:none;margin-bottom:28px">
@@ -923,19 +923,19 @@
           <div class="field-row">
             <div class="field field-full">
               <label>Namn *</label>
-              <input id="gb-name" placeholder="t.ex. Skogsbrädet" required>
+              <input id="gb-name" placeholder="t.ex. Guldknapp" required>
             </div>
           </div>
           <div class="field-row">
             <div class="field field-full">
               <label>Beskrivning</label>
-              <textarea id="gb-description" placeholder="Beskriv brädet…" rows="3"></textarea>
+              <textarea id="gb-description" placeholder="Beskriv detaljen…" rows="3"></textarea>
             </div>
           </div>
         </div>
         <div class="form-actions">
           <button type="button" class="btn btn-secondary" id="btn-gb-cancel">Avbryt</button>
-          <button type="submit" class="btn btn-primary" id="btn-gb-submit">Spara bräde</button>
+          <button type="submit" class="btn btn-primary" id="btn-gb-submit">Spara detalj</button>
         </div>
       </form>
       <div id="gb-status" style="margin-top:10px;font-size:13px;color:var(--muted)"></div>
