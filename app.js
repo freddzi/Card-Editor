@@ -4563,7 +4563,7 @@ const CC_PART_POS = {
     flag:         { cx: 562, y: 988 },   // klassflaggan, storlek per klass i CC_FLAG_SIZE
     weapon_spear: { x: 12,  y: 767, w: 140 },   // ovanför attackplattan
     weapon_mouth: { x: 18,  y: 867, w: 210 },
-    weapon_mage:  { x: 24,  y: 860, w: 198 },   // magikulan (MAGE)
+    weapon_mage:  { x: 24,  y: 995, w: 369 },   // magikulan (MAGE) ersätter attackplattan
   },
   hand: { base: 1024,
     plate:        { x: 25,  y: 1300, w: 210 },
@@ -4571,7 +4571,7 @@ const CC_PART_POS = {
     shield:       { x: 815, y: 1240, w: 193 },
     weapon_spear: { x: 18,  y: 1170, w: 80 },
     weapon_mouth: { x: 22,  y: 1227, w: 120 },
-    weapon_mage:  { x: 26,  y: 1217, w: 116 },
+    weapon_mage:  { x: 25,  y: 1300, w: 210 },
   },
 };
 // Valen i "Skapa kort". En ny bild i frames/parts/ blir ett nytt val här + ett läge ovan.
@@ -4601,10 +4601,12 @@ function ccParts(kind) {
   let banner = document.getElementById('cc-banner').value;
   if (banner === 'auto') banner = 'flag';   // klassens egen flagga på både minions och structures
 
+  // Magikulan är inget vapen ovanpå: den ersätter attackplattan (vänstra cirkeln)
+  const mage = weapon === 'weapon_mage';
   const parts = [];
-  if (weapon !== 'none') parts.push(weapon);
+  if (weapon !== 'none' && !mage) parts.push(weapon);
   if (banner !== 'none' && kind === 'ute') parts.push(banner);
-  if (hasPlate) parts.push('plate');
+  if (hasPlate) parts.push(mage && type === 'minion' ? 'weapon_mage' : 'plate');
   if (type === 'minion') parts.push('potion');
   if (type === 'structure') parts.push('shield');
   return parts;
