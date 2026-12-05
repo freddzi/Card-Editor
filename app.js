@@ -1525,7 +1525,10 @@ async function openKwDropdown() {
     item.className = 'kw-dropdown-item';
     item.textContent = kw;
     item.addEventListener('click', () => {
-      createKwPill(kw);
+      // Valt i listan = valt på kortet direkt (MAGE byter då vapnet till magikulan).
+      // Nyckelord som kräver en siffra väljs fortfarande genom att klicka på knappen.
+      const up = kw.toUpperCase().replace(/ /g, '_');
+      createKwPill(kw, !VALUE_KEYWORDS.has(kwBase(up)));
       closeKwDropdown();
     });
     kwDropdown.appendChild(item);
