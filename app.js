@@ -1454,15 +1454,8 @@ function createKwPill(kw, active = false) {
   label.textContent = kw;
   label.addEventListener('click', () => {
     const isActive = tag.classList.contains('active');
-    if (!isActive && base === 'MAGE') {
-      // MAGE: valfri siffra = mana per anfall, tomt = lika mycket som anfallet
-      const raw = prompt('Mana per anfall för MAGE (tomt = lika mycket som anfallet):', '');
-      if (raw === null) return;
-      const n = parseInt(raw, 10);
-      if (raw.trim() !== '' && (isNaN(n) || n <= 0)) { alert('Ange ett heltal > 0, eller lämna tomt.'); return; }
-      tag.dataset.kw = raw.trim() === '' ? base : `${base}_${n}`;
-      label.textContent = tag.dataset.kw;
-    } else if (isActive && base === 'MAGE') {
+    if (base === 'MAGE') {
+      // MAGE väljs direkt (ingen fråga): anfallet kostar lika mycket mana som minionens anfall
       tag.dataset.kw = base;
       label.textContent = base;
     } else if (!isActive && VALUE_KEYWORDS.has(base)) {
