@@ -612,7 +612,7 @@ const ALL_KEYWORDS = [
   'AIRBORNE','RANGE','REACH','FIRST_STRIKE','DOUBLE_ATTACK',
   'TWINSTRIKE','CANT_ATTACK','PARRY','IRON_SKIN','POISON','VAMPIRISM',
   'STUN','SCARE','GUARDIAN','STEALTH','CONSUME','RESURRECT','TRANSFORM','POSSESS','ENTHRALL',
-  'DEVOUR','SPELL_DISCOUNT','DIES_AFTER_ATTACK','RECOVER'
+  'DEVOUR','SPELL_DISCOUNT','DIES_AFTER_ATTACK','RECOVER','MAGE'
 ];
 const ALL_KEYWORDS_SET = new Set(ALL_KEYWORDS);
 const extraKeywords = new Set(JSON.parse(localStorage.getItem('extraKeywords') || '[]'));
@@ -642,6 +642,7 @@ const EFFECT_INFO = {
     grant_keyword:         ['Ge ett nyckelord', null],
     remove_keyword:        ['Ta bort ett nyckelord', null],
     grant_ability:         ['Ge en förmåga', null],
+    trigger_ability:       ['Trigger: utlös en minions förmåga X gånger', 'Gånger (1–9)'],
     clone_minion:          ['Klona en minion', null],
     set_structure_armor:   ['Sätt structurens rustning', 'Rustning'],
     sacrifice_minion_heal: ['Offra en minion och läk', 'Hälsa'],
@@ -886,7 +887,7 @@ function buildArgUI(effectId, targetingMode, container, argInput, initialValue =
     const ALL_KEYWORDS = ['AIRBORNE','DASH','RANGE','REACH','DOUBLE_ATTACK','FIRST_STRIKE','TWINSTRIKE',
       'PARRY','IRON_SKIN','POISON','VAMPIRISM','STEALTH','LURKER','INFEST','SCARE','CHAIN',
       'CONSUME','SURGE','MANA_LEECH','RESURRECT','TRANSFORM','POSSESS','ENTHRALL','DEVOUR',
-      'SPELL_DISCOUNT','DIES_AFTER_ATTACK','RECOVER','CANT_ATTACK'];
+      'SPELL_DISCOUNT','DIES_AFTER_ATTACK','RECOVER','CANT_ATTACK','MAGE'];
     const opts = ALL_KEYWORDS.map(k => `<option value="${k}">${k}</option>`).join('');
     container.innerHTML = `
       <div class="field" style="min-width:160px">
@@ -1408,6 +1409,7 @@ const transformSection = document.getElementById('transform-section');
 function syncKwHidden() {
   kwHidden.value = [...kwPicker.querySelectorAll('.kw-tag.active')]
     .map(t => t.dataset.kw.toUpperCase()).join(', ');
+  kwHidden.dispatchEvent(new Event('change'));   // "Skapa kort" ritar om (MAGE → magikula)
   const hasTransform = [...kwPicker.querySelectorAll('.kw-tag.active')]
     .some(t => t.dataset.kwBase === 'TRANSFORM');
   if (transformSection) transformSection.style.display = hasTransform ? '' : 'none';
@@ -1452,7 +1454,18 @@ function createKwPill(kw, active = false) {
   label.textContent = kw;
   label.addEventListener('click', () => {
     const isActive = tag.classList.contains('active');
-    if (!isActive && VALUE_KEYWORDS.has(base)) {
+    if (!isActive && base === 'MAGE') {
+      // MAGE: valfri siffra = mana per anfall, tomt = lika mycket som anfallet
+      const raw = prompt('Mana per anfall för MAGE (tomt = lika mycket som anfallet):', '');
+      if (raw === null) return;
+      const n = parseInt(raw, 10);
+      if (raw.trim() !== '' && (isNaN(n) || n <= 0)) { alert('Ange ett heltal > 0, eller lämna tomt.'); return; }
+      tag.dataset.kw = raw.trim() === '' ? base : `${base}_${n}`;
+      label.textContent = tag.dataset.kw;
+    } else if (isActive && base === 'MAGE') {
+      tag.dataset.kw = base;
+      label.textContent = base;
+    } else if (!isActive && VALUE_KEYWORDS.has(base)) {
       const raw = prompt(`Ange värde för ${base} (heltal > 0, t.ex. 50):`);
       if (raw === null) return;
       const n = parseInt(raw, 10);
@@ -2511,6 +2524,7 @@ async function seedDocsIfEmpty() {
     { category:'keyword', title:'AIRBORNE', body:'Minionen kan bara blockas av andra minions med AIRBORNE eller REACH.\nFlyande minions kan attackera fritt förbi marktrupper.', tags:'combat,movement' },
     { category:'keyword', title:'REACH', body:'Minionen kan blockera AIRBORNE-minions trots att den inte flyger själv.\nBra defensivt verktyg mot flygande hot.', tags:'combat,defense' },
     { category:'keyword', title:'RANGE', body:'Minionen kan attackera utan att ta motskada vid direkt attack.\nFienden svarar inte med skada.', tags:'combat,offense' },
+    { category:'keyword', title:'MAGE', body:'Anfall kostar mana: MAGE_N = N mana, MAGE utan siffra = lika mycket som anfallet. Kan inte anfalla utan råd.\nSlår aldrig tillbaka när den anfalls eller blockerar. Med FIRE_ATTACK blir skadan eld.\nKortet får magikulan i stället för vapen.', tags:'combat,mana' },
     { category:'keyword', title:'FIRST_STRIKE', body:'Minionen delar ut sin skada innan motståndaren i strid.\nOm motståndaren dör av first strike-skadan svarar den aldrig.', tags:'combat' },
     { category:'keyword', title:'DOUBLE_ATTACK', body:'I strid mot minion: båda slår, lever båda slår DOUBLE_ATTACK en gång till. Med RANGE: en andra pil om målet lever. Inte mot core.', tags:'combat,offense' },
     { category:'keyword', title:'TWINSTRIKE', body:'Minionen slår två separata måltavlor i en och samma attack.', tags:'combat,offense' },
@@ -3769,6 +3783,7 @@ const SMART_KW = [
   { id:'VAMPIRISM',     label:'VAMPIRISM',     tip:'Läker ägaren med skada den gör' },
   { id:'POISON',         label:'POISON',         tip:'Dödar allt den skadar direkt' },
   { id:'CANT_ATTACK',   label:'CANT_ATTACK',   tip:'Kan inte anfalla' },
+  { id:'MAGE',          label:'MAGE',          tip:'Anfall kostar mana, slår inte tillbaka' },
 ];
 
 const SMART_AB = [
@@ -4545,6 +4560,7 @@ const CC_PART_POS = {
     flag:         { cx: 562, y: 988 },   // klassflaggan, storlek per klass i CC_FLAG_SIZE
     weapon_spear: { x: 12,  y: 767, w: 140 },   // ovanför attackplattan
     weapon_mouth: { x: 18,  y: 867, w: 210 },
+    weapon_mage:  { x: 24,  y: 860, w: 198 },   // magikulan (MAGE)
   },
   hand: { base: 1024,
     plate:        { x: 25,  y: 1300, w: 210 },
@@ -4552,6 +4568,7 @@ const CC_PART_POS = {
     shield:       { x: 815, y: 1240, w: 193 },
     weapon_spear: { x: 18,  y: 1170, w: 80 },
     weapon_mouth: { x: 22,  y: 1227, w: 120 },
+    weapon_mage:  { x: 26,  y: 1217, w: 116 },
   },
 };
 // Valen i "Skapa kort". En ny bild i frames/parts/ blir ett nytt val här + ett läge ovan.
@@ -4560,7 +4577,7 @@ const CC_PART_POS = {
 // följer bildens proportioner. Samma som FLAGS i flag_ute.py.
 const CC_FLAG_SIZE = { dark: { w: 385, h: 385 }, forest: { w: 385, h: 385 }, neutral: { w: 385, h: 380 },
                        the_blue: { w: 385, h: 385 }, wasteland: { w: 385 } };
-const CC_WEAPONS = [['weapon_spear', 'Spjutspets'], ['weapon_mouth', 'Mun']];
+const CC_WEAPONS = [['weapon_spear', 'Spjutspets'], ['weapon_mouth', 'Mun'], ['weapon_mage', 'Magikula']];
 const CC_BANNERS = [['flag', 'Klassflagga'], ['banner_long', 'Lång flagga'], ['banner_short', 'Kort flagga']];
 const ccPartImgs = {};
 
@@ -4576,7 +4593,8 @@ function ccParts(kind) {
   if (kind === 'hand' && type === 'spell') return [];
   const hasPlate = type === 'minion' || type === 'structure';
   let weapon = document.getElementById('cc-weapon').value;
-  if (weapon === 'auto') weapon = type === 'minion' ? 'weapon_spear' : 'none';   // structures har inget vapen
+  // MAGE-minions får magikulan i stället för vapen; structures har inget vapen
+  if (weapon === 'auto') weapon = type !== 'minion' ? 'none' : ccIsMage() ? 'weapon_mage' : 'weapon_spear';
   let banner = document.getElementById('cc-banner').value;
   if (banner === 'auto') banner = 'flag';   // klassens egen flagga på både minions och structures
 
@@ -4587,6 +4605,11 @@ function ccParts(kind) {
   if (type === 'minion') parts.push('potion');
   if (type === 'structure') parts.push('shield');
   return parts;
+}
+
+// Har kortet nyckelordet MAGE (eller MAGE_N)?
+function ccIsMage() {
+  return (kwHidden.value || '').split(',').some(k => /^MAGE(_\d+)?$/.test(k.trim().toUpperCase()));
 }
 
 async function ccLoadParts(kind) {
@@ -4767,6 +4790,13 @@ async function ccExportFiles(id, type) {
   };
   form.querySelector('[name="card_class"]').addEventListener('change', onFormChange);
   typeSelect.addEventListener('change', onFormChange);
+  // MAGE väljer magikulan direkt (oavsett vad Vapen stod på); tas MAGE bort går vapnet tillbaka till förvalet
+  kwHidden.addEventListener('change', () => {
+    const wSel = document.getElementById('cc-weapon');
+    if (ccIsMage()) wSel.value = 'weapon_mage';
+    else if (wSel.value === 'weapon_mage') wSel.value = 'auto';
+    onFormChange();
+  });
   // Flaggan har klassflaggan som förval (inget "Efter korttyp"); vapnet väljs fortfarande efter korttyp
   [['cc-weapon', CC_WEAPONS, 'Inget', true], ['cc-banner', CC_BANNERS, 'Ingen', false]].forEach(([id, items, none, auto]) => {
     const sel = document.getElementById(id);
