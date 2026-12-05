@@ -1454,8 +1454,15 @@ function createKwPill(kw, active = false) {
   label.textContent = kw;
   label.addEventListener('click', () => {
     const isActive = tag.classList.contains('active');
-    if (base === 'MAGE') {
-      // MAGE väljs direkt (ingen fråga): anfallet kostar lika mycket mana som minionens anfall
+    if (!isActive && base === 'MAGE') {
+      // MAGE_N: varje anfall kostar N mana (det man väljer här)
+      const raw = prompt('Hur mycket mana kostar varje anfall? (1–10)', '1');
+      if (raw === null) return;
+      const n = parseInt(raw, 10);
+      if (isNaN(n) || n < 1 || n > 10) { alert('Ange ett heltal 1–10.'); return; }
+      tag.dataset.kw = `MAGE_${n}`;
+      label.textContent = tag.dataset.kw;
+    } else if (isActive && base === 'MAGE') {
       tag.dataset.kw = base;
       label.textContent = base;
     } else if (!isActive && VALUE_KEYWORDS.has(base)) {
@@ -1520,8 +1527,15 @@ async function openKwDropdown() {
     item.addEventListener('click', () => {
       // Valt i listan = valt på kortet direkt (MAGE byter då vapnet till magikulan).
       // Nyckelord som kräver en siffra väljs fortfarande genom att klicka på knappen.
+      // MAGE och nyckelord med siffra: klicka på knappen så frågar den efter siffran
       const up = kw.toUpperCase().replace(/ /g, '_');
-      createKwPill(kw, !VALUE_KEYWORDS.has(kwBase(up)));
+      const b = kwBase(up);
+      if (b === 'MAGE' || VALUE_KEYWORDS.has(b)) {
+        createKwPill(kw);
+        kwPicker.querySelector(`[data-kw-base="${CSS.escape(b)}"] .kw-tag-label`)?.click();
+      } else {
+        createKwPill(kw, true);
+      }
       closeKwDropdown();
     });
     kwDropdown.appendChild(item);
@@ -2520,7 +2534,7 @@ async function seedDocsIfEmpty() {
     { category:'keyword', title:'AIRBORNE', body:'Minionen kan bara blockas av andra minions med AIRBORNE eller REACH.\nFlyande minions kan attackera fritt förbi marktrupper.', tags:'combat,movement' },
     { category:'keyword', title:'REACH', body:'Minionen kan blockera AIRBORNE-minions trots att den inte flyger själv.\nBra defensivt verktyg mot flygande hot.', tags:'combat,defense' },
     { category:'keyword', title:'RANGE', body:'Minionen kan attackera utan att ta motskada vid direkt attack.\nFienden svarar inte med skada.', tags:'combat,offense' },
-    { category:'keyword', title:'MAGE', body:'Anfall kostar mana: MAGE_N = N mana, MAGE utan siffra = lika mycket som anfallet. Kan inte anfalla utan råd.\nSlår aldrig tillbaka när den anfalls eller blockerar. Med FIRE_ATTACK blir skadan eld.\nKortet får magikulan i stället för vapen.', tags:'combat,mana' },
+    { category:'keyword', title:'MAGE', body:'Anfall kostar mana: MAGE_N = N mana per anfall (väljs på kortet). Kan inte anfalla utan råd.\nSlår aldrig tillbaka när den anfalls eller blockerar. Med FIRE_ATTACK blir skadan eld.\nKortet får magikulan i stället för vapen.', tags:'combat,mana' },
     { category:'keyword', title:'FIRST_STRIKE', body:'Minionen delar ut sin skada innan motståndaren i strid.\nOm motståndaren dör av first strike-skadan svarar den aldrig.', tags:'combat' },
     { category:'keyword', title:'DOUBLE_ATTACK', body:'I strid mot minion: båda slår, lever båda slår DOUBLE_ATTACK en gång till. Med RANGE: en andra pil om målet lever. Inte mot core.', tags:'combat,offense' },
     { category:'keyword', title:'TWINSTRIKE', body:'Minionen slår två separata måltavlor i en och samma attack.', tags:'combat,offense' },
