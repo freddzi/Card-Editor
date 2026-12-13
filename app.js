@@ -612,7 +612,7 @@ const ALL_KEYWORDS = [
   'AIRBORNE','RANGE','REACH','FIRST_STRIKE','DOUBLE_ATTACK',
   'TWINSTRIKE','CANT_ATTACK','PARRY','IRON_SKIN','POISON','VAMPIRISM',
   'STUN','SCARE','GUARDIAN','STEALTH','CONSUME','RESURRECT','TRANSFORM','POSSESS','ENTHRALL',
-  'DEVOUR','SPELL_DISCOUNT','DIES_AFTER_ATTACK','RECOVER','MAGE'
+  'DEVOUR','SPELL_DISCOUNT','DIES_AFTER_ATTACK','RECOVER','MAGE','MAGE_CHOICE','DODGE'
 ];
 const ALL_KEYWORDS_SET = new Set(ALL_KEYWORDS);
 const extraKeywords = new Set(JSON.parse(localStorage.getItem('extraKeywords') || '[]'));
@@ -887,7 +887,7 @@ function buildArgUI(effectId, targetingMode, container, argInput, initialValue =
     const ALL_KEYWORDS = ['AIRBORNE','DASH','RANGE','REACH','DOUBLE_ATTACK','FIRST_STRIKE','TWINSTRIKE',
       'PARRY','IRON_SKIN','POISON','VAMPIRISM','STEALTH','LURKER','INFEST','SCARE','CHAIN',
       'CONSUME','SURGE','MANA_LEECH','RESURRECT','TRANSFORM','POSSESS','ENTHRALL','DEVOUR',
-      'SPELL_DISCOUNT','DIES_AFTER_ATTACK','RECOVER','CANT_ATTACK','MAGE'];
+      'SPELL_DISCOUNT','DIES_AFTER_ATTACK','RECOVER','CANT_ATTACK','MAGE','MAGE_CHOICE','DODGE'];
     const opts = ALL_KEYWORDS.map(k => `<option value="${k}">${k}</option>`).join('');
     container.innerHTML = `
       <div class="field" style="min-width:160px">
@@ -1462,6 +1462,17 @@ function createKwPill(kw, active = false) {
       if (isNaN(n) || n < 1 || n > 10) { alert('Ange ett heltal 1–10.'); return; }
       tag.dataset.kw = `MAGE_${n}`;
       label.textContent = tag.dataset.kw;
+    } else if (!isActive && base === 'DODGE') {
+      // DODGE_N: N % chans att undvika ett slag. MAGE har 50 % ändå; 0 = ingen dodge alls.
+      const raw = prompt('Chans att undvika ett slag, i procent (0–100). MAGE har 50 som grund, 0 tar bort den.', '50');
+      if (raw === null) return;
+      const n = parseInt(raw, 10);
+      if (isNaN(n) || n < 0 || n > 100) { alert('Ange ett heltal 0–100.'); return; }
+      tag.dataset.kw = `DODGE_${n}`;
+      label.textContent = tag.dataset.kw;
+    } else if (isActive && base === 'DODGE') {
+      tag.dataset.kw = base;
+      label.textContent = base;
     } else if (isActive && base === 'MAGE') {
       tag.dataset.kw = base;
       label.textContent = base;
@@ -2540,6 +2551,7 @@ async function seedDocsIfEmpty() {
     { category:'keyword', title:'TWINSTRIKE', body:'Minionen slår två separata måltavlor i en och samma attack.', tags:'combat,offense' },
     { category:'keyword', title:'CANT_ATTACK', body:'Minionen kan inte deklarera attacker. Kan fortfarande blockera och använda aktiverade förmågor.', tags:'combat,restriction' },
     { category:'keyword', title:'PARRY', body:'Minionen reducerar inkommande skada med sitt PARRY-värde. Ex: PARRY_2 reducerar all inkommande skada med 2.', tags:'defense,combat' },
+    { category:'keyword', title:'DODGE', body:'DODGE_N: N % chans att undvika ett slag helt (anfall, block och RANGE-skott, inte spells). En skimrande bubbla blåses upp runt kortet när det lyckas.\nAlla MAGE har 50 % som grund om kortet inte säger något annat. DODGE_0 tar bort den.', tags:'defense,combat' },
     { category:'keyword', title:'IRON_SKIN', body:'Minionen är immun mot skada under 1 (eller definierat värde). Svår att ta bort med pytteskador.', tags:'defense' },
     { category:'keyword', title:'POISON', body:'Varje poäng skada den här minionen delar ut dödar målet direkt, oavsett hur mycket HP målet har kvar.', tags:'combat,removal' },
     { category:'keyword', title:'VAMPIRISM', body:'Minionen återfår HP lika med den skada den delar ut. Lifesteal.', tags:'combat,sustain' },

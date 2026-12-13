@@ -522,6 +522,7 @@
               <option value="">— ingen —</option>
               <option value="any_target">any_target</option>
               <option value="target_minion">target_minion</option>
+              <option value="attack_target">attack_target</option>
               <option value="enemy_minion">enemy_minion</option>
               <option value="friendly_minion">friendly_minion</option>
               <option value="enemy_hero">enemy_hero</option>
@@ -1127,6 +1128,7 @@
               <tr><td><code>TWINSTRIKE</code></td><td>Slår två separata mål i en och samma attack.</td></tr>
               <tr><td><code>CANT_ATTACK</code></td><td>Kan aldrig anfalla. Kan fortfarande blockera och använda aktiverade förmågor.</td></tr>
               <tr><td><code>PARRY</code></td><td>Minskar inkommande skada. Kan ha värde: <code>PARRY_2</code> reducerar all skada med 2.</td></tr>
+              <tr><td><code>DODGE</code></td><td><code>DODGE_N</code>: N % chans att undvika ett slag helt (inte spells). Bubbla runt kortet när det lyckas. Alla <code>MAGE</code> har 50 % som grund; <code>DODGE_0</code> tar bort den.</td></tr>
               <tr><td><code>IRON_SKIN</code></td><td>Ignorerar liten skada (under ett tröskelvärde).</td></tr>
               <tr><td><code>POISON</code></td><td>Dödar omedelbart allt den skadar, oavsett hur mycket HP målet har.</td></tr>
               <tr><td><code>VAMPIRISM</code></td><td>Läker ägaren med samma mängd skada den gör (lifesteal).</td></tr>
@@ -1450,6 +1452,6 @@
 <script src="https://cdn.jsdelivr.net/npm/pocketbase@0.25.0/dist/pocketbase.umd.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/sql.js@1.12.0/dist/sql-wasm.js"></script>
-<script src="app.js?v=20261205c"></script>
+<script src="app.js?v=20261208a"></script>
 </body>
 </html>
