@@ -3392,6 +3392,29 @@ const skillDescEl          = document.getElementById('skill-description');
 const skillCountEl         = document.getElementById('skill-count');
 const skillsGrid           = document.getElementById('skills-grid');
 
+const skillTypeEl          = document.getElementById('skill-type');
+let skillTypeFilter        = 'all';
+
+// Skilltyp: 'basic' eller 'champion' (ulti). Saknas fältet räknas skillet som basic.
+function skillTypeOf(s) { return s && s.skill_type === 'champion' ? 'champion' : 'basic'; }
+function skillTypeLabel(t) { return t === 'champion' ? 'Champion' : 'Basic'; }
+// PocketBase struntar tyst i okända fält — varna om skill_type-fältet inte finns i databasen.
+function warnIfSkillTypeMissing(record) {
+  if (record && !('skill_type' in record)) {
+    showToast('Typen sparades inte: fältet skill_type saknas i databasen (kör pb_add_skill_type.sh).');
+    return true;
+  }
+  return false;
+}
+
+document.querySelectorAll('#skill-type-filter button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    skillTypeFilter = btn.dataset.skillFilter;
+    document.querySelectorAll('#skill-type-filter button').forEach(b => b.classList.toggle('active', b === btn));
+    renderSkillsGrid();
+  });
+});
+
 let selectedSkillImageFile = null;
 let selectedSkillIconFile  = null;
 
@@ -3427,6 +3450,7 @@ function resetSkillForm() {
   skillIconFilename.textContent = '';
   skillNameEl.value = '';
   skillDescEl.value = '';
+  skillTypeEl.value = 'basic';
 }
 
 document.getElementById('btn-skill-reset').addEventListener('click', resetSkillForm);
@@ -3440,15 +3464,17 @@ async function loadSkills() {
   }
 }
 
-async function saveSkill(name, imageFile, iconFile, description) {
+async function saveSkill(name, imageFile, iconFile, description, skillType) {
   try {
     const formData = new FormData();
     formData.append('name', name);
+    formData.append('skill_type', skillType);
     formData.append('description', description);
     formData.append('text', description);
     if (imageFile) formData.append('image', imageFile);
     if (iconFile)  formData.append('icon', iconFile);
-    await pb.collection('skills').create(formData);
+    const created = await pb.collection('skills').create(formData);
+    if (skillType === 'champion') warnIfSkillTypeMissing(created);
     return true;
   } catch (err) {
     showToast('Fel: ' + err.message);
@@ -3468,14 +3494,19 @@ async function deleteSkill(id) {
 
 async function renderSkillsGrid() {
   const skills = await loadSkills();
-  skillCountEl.textContent = `${skills.length} skill${skills.length !== 1 ? 's' : ''}`;
+  const nChamp = skills.filter(s => skillTypeOf(s) === 'champion').length;
+  skillCountEl.textContent = `${skills.length} skill${skills.length !== 1 ? 's' : ''} · ${skills.length - nChamp} basic · ${nChamp} champion`;
 
-  if (!skills.length) {
-    skillsGrid.innerHTML = '<div class="empty-state">🎯<p>Inga skills ännu.</p></div>';
+  const shown = skillTypeFilter === 'all' ? skills : skills.filter(s => skillTypeOf(s) === skillTypeFilter);
+  skillsGrid.classList.toggle('grouped', skillTypeFilter === 'all' && shown.length > 0);
+
+  if (!shown.length) {
+    const msg = skills.length ? `Inga ${skillTypeFilter === 'champion' ? 'champion' : 'basic'}-skills ännu.` : 'Inga skills ännu.';
+    skillsGrid.innerHTML = `<div class="empty-state">🎯<p>${msg}</p></div>`;
     return;
   }
 
-  skillsGrid.innerHTML = skills.map(s => {
+  const tileHtml = s => {
     const imgSrc = (s.image?.[0] || (typeof s.image === 'string' && s.image)) ? imgUrl(s, 'image', 0, false, '100x100') : null;
     const imgContent = imgSrc
       ? `<img src="${imgSrc}" alt="skill">`
@@ -3486,6 +3517,7 @@ async function renderSkillsGrid() {
       : '⭐';
     return `
       <div class="skill-tile" data-skill-id="${s.id}">
+        <span class="skill-type-badge ${skillTypeOf(s)}">${skillTypeLabel(skillTypeOf(s))}</span>
         <button class="tile-del skill-del-btn" data-skill-del="${s.id}">✕</button>
         <div class="skill-tile-img">${imgContent}</div>
         <div class="skill-tile-desc">
@@ -3493,7 +3525,21 @@ async function renderSkillsGrid() {
           ${s.name || '<em style="color:var(--muted)">Ingen titel</em>'}
         </div>
       </div>`;
-  }).join('');
+  };
+
+  if (skillTypeFilter === 'all') {
+    skillsGrid.innerHTML = ['champion', 'basic'].map(t => {
+      const list = skills.filter(s => skillTypeOf(s) === t);
+      const title = t === 'champion' ? 'Champion skills (ulti)' : 'Basic skills';
+      return `
+        <div class="skill-group">
+          <h3 class="skill-group-title">${title}<span>${list.length}</span></h3>
+          <div class="skill-group-tiles">${list.length ? list.map(tileHtml).join('') : '<p style="color:var(--muted);font-size:13px">Inga ännu.</p>'}</div>
+        </div>`;
+    }).join('');
+  } else {
+    skillsGrid.innerHTML = shown.map(tileHtml).join('');
+  }
 
   skillsGrid.querySelectorAll('.skill-del-btn').forEach(btn => {
     btn.addEventListener('click', e => {
@@ -3581,6 +3627,7 @@ skillDetailModal.addEventListener('click', e => {
 document.getElementById('btn-skill-edit-open').addEventListener('click', () => {
   skillEditName.value = skillDetailName.textContent === '—' ? '' : skillDetailName.textContent;
   skillEditDesc.value = skillDetailDesc.textContent;
+  document.getElementById('skill-edit-type').value = skillTypeOf(window._currentSkillData);
   selectedEditImageFile = null;
   selectedEditIconFile  = null;
   skillEditImgInput.value = '';
@@ -3605,19 +3652,24 @@ document.getElementById('btn-skill-edit-save').addEventListener('click', async (
   const saveBtn = document.getElementById('btn-skill-edit-save');
   const name = skillEditName.value.trim();
   const description = skillEditDesc.value.trim();
+  const skillType = document.getElementById('skill-edit-type').value === 'champion' ? 'champion' : 'basic';
   if (!name) { showToast('Titel krävs.'); return; }
   saveBtn.disabled = true;
   saveBtn.textContent = 'Sparar…';
+  let typeMissing = false;
 
   try {
     const formData = new FormData();
     formData.append('name', name);
     formData.append('description', description);
     formData.append('text', description);
+    formData.append('skill_type', skillType);
     if (selectedEditImageFile) formData.append('image', selectedEditImageFile);
     if (selectedEditIconFile)  formData.append('icon', selectedEditIconFile);
     const updated = await pb.collection('skills').update(currentSkillId, formData);
     window._currentSkillData = updated;
+    typeMissing = warnIfSkillTypeMissing(updated);
+    setSkillDetailType(updated);
     saveBtn.disabled = false;
     saveBtn.textContent = 'Spara';
     skillDetailName.textContent = name || '—';
@@ -3632,13 +3684,20 @@ document.getElementById('btn-skill-edit-save').addEventListener('click', async (
     return;
   }
   closeSkillEditForm();
-  showToast('Skill uppdaterat!');
+  if (!typeMissing) showToast('Skill uppdaterat!');
   renderSkillsGrid();
 });
 
 function closeSkillEditForm() {
   skillEditForm.style.display = 'none';
   skillViewActions.style.display = 'block';
+}
+
+function setSkillDetailType(skill) {
+  const el = document.getElementById('skill-detail-type');
+  const t = skillTypeOf(skill);
+  el.className = 'skill-type-badge ' + t;
+  el.textContent = t === 'champion' ? 'Champion skill (ulti)' : 'Basic skill';
 }
 
 function openSkillDetail(skill) {
@@ -3649,6 +3708,7 @@ function openSkillDetail(skill) {
     : '<div style="color:var(--muted);text-align:center;padding:40px">Ingen bild</div>';
   skillDetailName.textContent = skill.name || '—';
   skillDetailDesc.textContent = skill.description || '';
+  setSkillDetailType(skill);
 
   const iconWrap = document.getElementById('skill-view-icon-wrap');
   const iconEl   = document.getElementById('skill-view-icon');
@@ -3684,7 +3744,8 @@ skillForm.addEventListener('submit', async e => {
     return;
   }
 
-  const ok = await saveSkill(name, selectedSkillImageFile, selectedSkillIconFile, description);
+  const ok = await saveSkill(name, selectedSkillImageFile, selectedSkillIconFile, description,
+                            skillTypeEl.value === 'champion' ? 'champion' : 'basic');
 
   submitBtn.disabled = false;
   submitBtn.textContent = 'Spara skill';

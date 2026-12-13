@@ -1648,6 +1648,30 @@ body.theme-light {
 
 /* ── SKILLS ── */
 #skills-grid { display: flex; flex-wrap: wrap; gap: 16px; }
+#skills-grid.grouped { display: block; }
+.skill-group { margin-bottom: 28px; }
+.skill-group-title {
+  font-size: 14px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
+  color: var(--gold); margin: 0 0 12px; padding-bottom: 6px; border-bottom: 1px solid var(--border);
+}
+.skill-group-title span { color: var(--muted); font-weight: 400; margin-left: 6px; }
+.skill-group-tiles { display: flex; flex-wrap: wrap; gap: 16px; }
+
+.skill-type-filter { display: flex; gap: 6px; margin-left: 16px; }
+.skill-type-filter button {
+  padding: 5px 12px; border-radius: var(--radius); border: 1px solid var(--border);
+  background: var(--surface2); color: var(--muted); font-size: 13px; cursor: pointer;
+}
+.skill-type-filter button:hover { color: var(--gold); }
+.skill-type-filter button.active { color: var(--gold); border-color: var(--gold); background: rgba(212,168,67,0.12); font-weight: 700; }
+
+.skill-type-badge {
+  display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 700;
+  letter-spacing: 0.04em; text-transform: uppercase;
+  background: var(--surface2); color: var(--muted); border: 1px solid var(--border);
+}
+.skill-type-badge.champion { color: var(--gold); border-color: var(--gold); background: rgba(212,168,67,0.12); }
+.skill-tile .skill-type-badge { position: absolute; top: 8px; left: 8px; }
 
 .skill-tile {
   position: relative;
